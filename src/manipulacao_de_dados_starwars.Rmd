@@ -1,0 +1,1084 @@
+---
+title: "Manipulação de dados em R"
+output: rmdformats::readthedown
+highlight: kate
+css: style.css
+---
+```{r echo=FALSE, fig.align="center"}
+knitr::include_graphics("logo.png")
+```  
+
+# Manipulação utilizando os pacotes da base do R
+
+## Instalando os pacotes e carregando
+
+```{r instalacao}
+vetor_pacotes=c("tidyverse",
+                "rmdformats",
+                "DescTools") #Habilita manipulação de dados no R e o operador pipe
+                
+#install.packages(vetor_pacotes)
+
+lapply(vetor_pacotes, 
+       require, 
+       character.only = TRUE)
+```
+
+## Conhecendo o banco de dados
+
+```{r echo=TRUE}
+dados = starwars
+dados %>% head(10)
+```
+
+
+## Conhecendo o banco de dados ( View() )
+
+```{r eval=FALSE, include=FALSE}
+View(dados)
+```
+
+## Conhecendo o banco de dados (6 Primeiras linhas)
+
+```{r}
+head(dados)
+```
+
+## Conhecendo o banco de dados (6 Últimas linhas)
+
+```{r}
+tail(dados)
+```
+
+## Conhecendo o nome das colunas
+
+```{r}
+names(dados)
+```
+## Observando quantas linhas e colunas têm o banco
+
+```{r}
+dim(dados)
+```
+## Observando quantas linhas têm o banco
+
+```{r}
+dim(dados)[1]
+```
+## Observando quantas colunas têm o banco
+
+```{r}
+dim(dados)[2]
+```
+## Observando a Estrutura do banco e tipos de variáveis
+
+```{r}
+glimpse(dados)
+```
+
+## Resumo descritivo das variáveis 
+
+```{r}
+summary(dados[1:11])
+```
+
+# Filtros, seleções, ordenação e transformações com dplyr
+
+## Selecionando colunas do df/tible
+
+```{r}
+dados_select = dados %>% select(name,height,hair_color)
+dados_select %>% head(10)
+```
+
+## Selecionando uma coluna do df/tible
+
+```{r}
+dados_select = dados %>% select(name)
+dados_select
+#class(dados_select) 
+```
+
+## Selecionando colunas do df/tible
+
+```{r}
+dados_pull = dados %>% pull(name)
+dados_pull
+#class(dados_pull)
+```
+
+## Selecionando colunas do df/tible começando com uma letra h
+
+```{r}
+dados_h = dados %>% select(starts_with("h"))
+dados_h %>% head(10)
+```
+
+## Filtrando linhas do df/tible do planeta Tatooine
+
+```{r}
+dados_tatoine = dados %>% filter(homeworld=="Tatooine")
+dados_tatoine
+```
+
+## Filtrando linhas do df/tible do planeta tatooine e olhos azuis 
+
+```{r}
+dados_tatoine_black = dados %>% filter(homeworld=="Tatooine" & hair_color=="black")
+dados_tatoine_black
+```
+
+## Filtrando observações distintas da coluna hair_color
+
+```{r}
+dados_tatoine_black_distinct = dados_tatoine_black %>% distinct(hair_color)
+dados_tatoine_black_distinct 
+```
+
+## Ordenando observações da coluna altura (Ordem crescente)
+
+```{r echo=TRUE}
+dados_ord_height = dados %>% arrange(height)
+dados_ord_height %>% head(10)
+```
+
+## Ordenando observações da coluna altura (Ordem decrescente)
+
+```{r echo=TRUE}
+dados_ord_height = dados %>% arrange(desc(height))
+dados_ord_height %>% head(10)
+```
+
+## Adicionando colunas com mutate (Adicionando coluna e mantendo demais)
+
+```{r echo=TRUE}
+dados_mutate = dados %>% mutate(coluna_nova_metros=height/mass)
+dados_mutate %>% head(10)
+```
+
+## Adicionando colunas com transmute (Adicionando coluna e excluindo demais)
+
+```{r}
+dados_transmute = dados %>% transmute(coluna_nova_metros=height/mass)
+dados_transmute %>% head(10)
+```
+
+## Renomeando colunas com rename
+
+```{r echo=TRUE}
+dados_mutate = dados_mutate %>% rename(height_m=coluna_nova_metros)
+dados_mutate %>% head(10)
+```
+
+## Adicionando colunas com add_column (por referência às colunas)
+
+```{r echo=TRUE}
+dados_mutate = dados_mutate %>% add_column(coluna_nova_metros2=1:87 ,.before=2)
+dados_mutate %>% head(10)
+```
+
+## Excluindo colunas
+
+```{r echo=TRUE}
+dados_mutate = dados_mutate %>% select(-c("coluna_nova_metros2"))
+dados_mutate %>% head(10)
+```
+
+## Resumindo seus dados com funções de agregação de contagem
+
+```{r}
+dados_cont = dados %>% select(eye_color,skin_color) %>% filter(skin_color=="dark") %>%  summarize(n())
+dados_cont
+```
+
+## Resumindo seus dados com funções de agregação  de contagem por categoria 
+
+```{r}
+dados_agrupados = dados %>% select(eye_color,skin_color) %>% group_by(skin_color) %>%  summarize(n())
+dados_agrupados
+```
+
+## Resumindo seus dados com funções de agregação da média por categoria
+
+```{r}
+dados_agrupados = dados %>% select(eye_color,skin_color,height) %>% group_by(skin_color) %>%  summarize(mean(height))
+dados_agrupados
+```
+
+## Resumindo seus dados com funções de agregação da média por categoria e top 5
+
+```{r}
+dados_agrupados = dados %>% select(eye_color,skin_color,height) %>% group_by(skin_color) %>%  summarize(mean(height)) %>% top_n(5)
+dados_agrupados
+```
+# Trabalhando com valores faltantes no R (base e tidy)
+
+Diferença entre os valores NA,NULL e NAN
+
+- NA para o R nada mais é do que o valor faltante, 
+- NULL (nulo) representa a ausência de um objeto.
+- NAN quando é impossível esse valor acontecer (divisão por zero, por exemplo)
+
+## Verificando Valores faltantes da variável hair_color
+
+```{r}
+dados %>% select(hair_color) %>% is.na() 
+```
+
+## Contando valores faltantes da variável hair_color
+
+```{r}
+dados %>% select(hair_color) %>% is.na() %>% sum()
+```
+
+
+## Verificando Valores não faltantes da variável hair_color
+
+```{r}
+dados %>% select(hair_color) %>% complete.cases() 
+```
+## Contando valores não faltantes da variável hair_color
+
+```{r}
+dados %>% select(hair_color) %>% complete.cases() %>% sum()
+```
+## Eliminando os NA´S da variável hair_color
+
+```{r}
+dados %>% select(hair_color) %>% na.omit()
+```
+
+## Contando a quantidade de NA´s da variável hair_color após a remoção
+
+```{r}
+dados %>% select(hair_color) %>% drop_na() %>% is.na() %>% sum()
+```
+## Contabilizando o NA de todas as variáveis do banco
+
+```{r}
+resumo_nas = dados %>% summarise_all(~sum(is.na(.)))
+resumo_nas
+```
+
+## Preenche com o valor anterior ou posterior
+
+```{r}
+dados_sexo_preenchidos = dados %>% fill(sex)
+dados_sexo_preenchidos %>% head(10)
+```
+
+[link ref](https://rpubs.com/Mentors_Ubiqum/using_mode)
+
+## Construindo a função da Moda
+
+```{r}
+mode <- function(x) {
+  ux <- unique(x)
+  ux[which.max(tabulate(match(x, ux)))]
+}
+```
+
+## Preenche com o valor desejado: A moda nesse caso
+
+```{r}
+dados_sexo_preenchidos_moda = dados %>% mutate(nova_var = replace_na(sex,mode(sex)))
+dados_sexo_preenchidos_moda %>% head(10)
+```
+
+## Selecionando algumas variáveis e descartando NAS
+
+```{r}
+dados_select = dados %>% select(name,height,mass,hair_color,skin_color,eye_color,sex,gender,homeworld, species) %>% na.omit() 
+```
+
+## Excluimos 37 linhas com NA´S e ficamos com 50
+
+```{r}
+dados_select_sem_na = dados %>% select(name,height,mass,hair_color,skin_color,eye_color,sex,gender,homeworld, species) %>% na.omit() 
+```
+
+# Faxina de dados com tidy
+
+- Princípios tidy
+
+- 1) Cada coluna é uma variável;
+- 2) cada linha é uma observação;
+
+Reparem que a coluna hair_color não obedece o 2).
+
+## Utilizando separate para transformar em tidy
+
+```{r}
+dados_select_sem_na_sep = dados_select_sem_na %>% separate(hair_color,c("hair_color1","hair_color2",sep=","))
+```
+
+## Confirmando hair_color1
+
+```{r}
+table(dados_select_sem_na_sep$hair_color1)
+```
+## Confirmando hair_color2
+
+```{r}
+table(dados_select_sem_na_sep$hair_color2)
+```
+## Reorganizando no formato long com gather para algumas variáveis
+
+```{r}
+dados_select_sem_na_sep_gather = dados_select_sem_na_sep %>% select(hair_color1,hair_color2,homeworld) %>%  gather(nomevar_cabelo,valoresvar_cabelo,hair_color1:hair_color2)
+```
+
+## Reorganizando no formato long com gather para o banco todo
+
+```{r}
+dados_select_sem_na_sep_gather = dados_select_sem_na_sep %>% gather(nomevar_cabelo,valoresvar_cabelo,hair_color1:hair_color2)
+```
+
+# Junção de tabelas no R
+
+## Criando ID´S únicos para os nomes
+
+```{r}
+dados_select_sem_na_sep = dados_select_sem_na_sep %>% mutate(id_nome = 1:50)
+```
+
+## Criando uma tabela com nome, sexo e ID
+
+```{r}
+set.seed(1234)
+tab1_sexo = dados_select_sem_na_sep %>% select(id_nome,name,sex) %>%  sample_n(10) %>% arrange(id_nome)
+```
+
+## Criando uma tabela com nome e cor dos olhos com 10 linhas sorteadas aleatoriamente
+
+```{r}
+set.seed(1235)
+tab2_cor_cabelo = dados_select_sem_na_sep %>% select(id_nome,hair_color1) %>% sample_n(10) %>% arrange(id_nome)
+```
+
+## IDS dos nomes na interseção entre a tabela de sexo e cor do cabelo 
+
+```{r}
+intersect(tab1_sexo$id_nome,tab2_cor_cabelo$id_nome)
+```
+
+## Interseção entre a tabela de sexo e cor do cabelo
+
+```{r}
+tab_inner = inner_join(tab1_sexo,tab2_cor_cabelo,by=c("id_nome"="id_nome")) 
+```
+
+## IDS dos nomes que tem na tabela sexo e que não tem na tabela cor de cabelo
+
+```{r}
+setdiff(tab1_sexo$id_nome,tab2_cor_cabelo$id_nome)
+```
+
+## Trazendo tudo que tem na tabela de sexo e não tem em cor do cabelo
+
+```{r}
+tab_left = left_join(tab1_sexo,tab2_cor_cabelo,by=c("id_nome"="id_nome")) 
+```
+
+## IDS dos nomes que tem na tabela cor de cabelo e que não tem na tabela sexo 
+
+```{r}
+setdiff(tab2_cor_cabelo$id_nome,tab1_sexo$id_nome)
+```
+## Trouxe tudo que tem na tabela de cor do cabeloe não tem em sexo 
+
+```{r}
+tab_right = right_join(tab1_sexo,tab2_cor_cabelo,by=c("id_nome"="id_nome")) 
+```
+
+## Trazendo tudo que tem na tabela de cor do cabeloe não tem em sexo 
+
+```{r}
+tab_right = right_join(tab1_sexo,tab2_cor_cabelo,by=c("id_nome"="id_nome")) 
+```
+
+## Trazendo tudo que tem em ambas as tabelas
+
+```{r}
+tab_fulljoin = full_join(tab1_sexo,tab2_cor_cabelo,by=c("id_nome"="id_nome"))
+```
+
+# Criando gráficos profissionais no R
+
+## Gráficos Estatísticos para variáveis Qualitativas - R
+
+### Instalando e carregando bibliotecas
+
+```{r}
+#install.páckages("devtools")
+#install_github("juba/rmdformats",force=TRUE)
+#install_github("glin/reactable",force=TRUE)
+
+vetor_pacotes=c( "ggplot2",    #Melhor pacote do R para gráficos
+                 "scales",     #transformar variáveis e alterar a escala
+                 "plotly",     #torna os gráficos interativos
+                 "gridExtra",   #habilita o layout personalzidado - gráficos ggplot
+                "dplyr",      #Habilita manipulação de dados no R e o operador pipe
+                "kableExtra"  #Habilita tabelas mais profissionais no R
+                )
+#install.packages(vetor_pacotes)
+
+lapply(vetor_pacotes, 
+       require, 
+       character.only = TRUE)
+```
+
+### Criando o banco de dados
+
+```{r}
+sexo=c("M","F")
+cor=c("Preto","Castanho","Azul","Verde")
+cigarro=c("Fumante","Não Fumante")
+doente=c("Doente","Sadio")
+estado_civil=c("Solteiro(a)","Casado(a)")
+
+a_sexo=sample(sexo,size=100, replace=TRUE)
+a_cor_olhos=sample(cor,size=100, replace=TRUE)
+a_fumante=sample(cigarro,size=100, replace=TRUE)
+a_doente=sample(doente,size=100, replace=TRUE)
+a_estado_civil=sample(estado_civil,size=100, replace=TRUE)
+a_dummy_estado_civil=ifelse(a_estado_civil=="Solteiro(a)","1","0")
+
+variaveis_categoricas_nominais <<- data.frame(a_sexo,
+                                          a_cor_olhos,
+                                          a_fumante,
+                                          a_doente,
+                                          a_estado_civil,
+                                          a_dummy_estado_civil)
+
+variaveis_categoricas_nominais %>% kbl %>% kable_material_dark(full_width = F)
+```
+
+### Passo a passo para fazer gráficos GGPLOT2
+
+- Elementos de um gráfico utilizando ggplot
+
+    - 1. Base de dados que será utilizada
+    - 2. Aesthetic mapping (A parte estética do gráfico, eixos, cores, tamanhos, textos) 
+    - 3. Geometria que será utilizada (Tipo de gráfico)
+    - 4. Escala (formato, unidade de medida)
+    - 5. Rótulos, títulos legendas, etc..
+
+
+### Gráfico de Colunas ou barras verticais
+
+```{r}
+grafico_coluna_geral=
+  ggplot(variaveis_categoricas_nominais,aes(a_cor_olhos)) + 
+                            geom_bar(position = "dodge",fill="red") +
+                            ggtitle("Número de alunos por cor dos olhos")+
+                            xlab("Cor dos olhos") +
+                            ylab("Frequência simples (Quantidade de alunos)") 
+                              
+ggplotly(grafico_coluna_geral)
+```
+
+### Criando fatores e identificando seus níveis para ordenação
+
+```{r}
+variaveis_categoricas_nominais$a_cor_olhos_mod = factor(variaveis_categoricas_nominais$a_cor_olhos, levels =c("Verde","Castanho","Preto", "Azul")
+)
+```
+
+### Gráfico de Colunas ou barras verticais frequências ordenadas
+
+```{r}
+grafico_coluna_geral=
+  ggplot(variaveis_categoricas_nominais,aes(a_cor_olhos_mod)) + 
+  geom_bar(position = "dodge",fill="red") +
+  ggtitle("Número de alunos por cor dos olhos")+
+  xlab("Cor dos olhos") +
+  ylab("Frequência simples (Quantidade de alunos)") 
+
+ggplotly(grafico_coluna_geral)
+```
+
+### Gráfico de Colunas ou barras verticais por sexo
+
+```{r}
+grafico_coluna=ggplot(variaveis_categoricas_nominais,aes(a_cor_olhos_mod,fill=a_sexo)) + 
+               geom_bar(position = "dodge") +
+               ggtitle("Número de alunos por cor dos olhos e sexo")+
+               labs(fill="Sexo")+
+               xlab("Cor dos olhos") +
+               ylab("Frequência simples (Quantidade de alunos)") 
+               
+ggplotly(grafico_coluna)
+```
+
+### Gráfico de Colunas ou barras verticais (%)
+
+```{r}
+grafico_coluna_porcent=ggplot(variaveis_categoricas_nominais,aes(a_cor_olhos_mod,fill=a_sexo)) + 
+  geom_bar(position = "dodge",aes(y = (..count..)/sum(..count..))) +
+  ggtitle("Número de alunos por cor dos olhos e sexo (%)")+
+  scale_y_continuous(labels=percent)+
+  labs(fill="Sexo")+
+  xlab("Cor dos olhos") +
+  ylab("Frequência simples (Quantidade de alunos)")
+
+ggplotly(grafico_coluna_porcent)
+```
+
+### Gráfico de Colunas ou barras verticais empilhadas (%)
+
+```{r}
+grafico_colunas_empilhadas=ggplot(variaveis_categoricas_nominais,aes(a_cor_olhos_mod,fill=a_sexo)) + 
+  geom_bar(position = 'fill') +
+  ggtitle("Número de alunos por cor dos olhos e sexo")+
+  scale_y_continuous(labels=percent) +
+  labs(fill="Sexo")+
+  xlab("Cor dos olhos") +
+  ylab("Frequência simples (Quantidade de alunos)")
+
+ggplotly(grafico_colunas_empilhadas)
+```
+
+### Gráfico de barras horizontais
+
+```{r}
+grafico_barras_horizontais=grafico_coluna + coord_flip() 
+
+ggplotly(grafico_barras_horizontais)
+```
+
+### Gráfico de barras horizontais por Sexo
+
+```{r}
+grafico_barras_horizontais_por_sexo=grafico_coluna + coord_flip() + facet_grid(~a_sexo)
+
+ggplotly(grafico_barras_horizontais_por_sexo)
+```
+
+### Consolidando as análises
+
+```{r}
+grid.arrange(grafico_coluna_geral,
+             grafico_coluna,
+             grafico_coluna_porcent,
+             grafico_barras_horizontais,
+             grafico_barras_horizontais_por_sexo,
+             grafico_colunas_empilhadas, nrow=3,ncol=2)
+
+```
+
+## Gráficos Estatísticos para variáveis Qualitativas - R
+
+### Criando o banco de dados
+
+```{r}
+classe_social=c("A","B","C","D","E")
+grau_instrucao=c("Ensino fundamental","Ensino médio","Ensino Superior")
+estagio_doenca=c("Estágio inicial","Estágio intermediário","Estágio terminal")
+meses=c("Janeiro","Fevereiro","março")
+ranking=c("Primeiro","Segundo","Terceiro")
+
+a_classe_social=sample(classe_social,size=100, replace=TRUE)
+a_grau_intrucao=sample(grau_instrucao,size=100, replace=TRUE)
+a_estagio_doenca=sample(estagio_doenca,size=100, replace=TRUE)
+a_meses=sample(meses,size=100, replace=TRUE)
+a_ranking=sample(ranking,size=100, replace=TRUE)
+
+variaveis_categoricas_ordinais <<- data.frame(a_classe_social,
+                                          a_grau_intrucao,
+                                          a_estagio_doenca,
+                                          a_meses,
+                                          a_ranking)
+variaveis_categoricas_ordinais
+
+
+variaveis_categoricas_ordinais %>% kbl %>% kable_material_dark(full_width = F)
+```
+
+### Pizza frequência simples (Base do R)
+
+Criando a tabela de frequências para fazer a pizza
+
+```{r}
+df_pizza_tab=table(variaveis_categoricas_ordinais$a_classe_social)
+df_pizza <<- data.frame(df_pizza_tab)
+df_pizza %>% kbl %>% kable_material_dark(full_width = F)
+```
+
+### Criando a pizza frequência absoluta na base do R
+
+```{r}
+pie(df_pizza$Freq,
+    labels=paste(df_pizza$Var1,df_pizza$Freq),
+     main="Gráfico de pizza do número de pessoas por classe social")
+```
+
+
+### Pizza frequência relativa na base do R (%)
+
+```{r}
+
+df_pizza_porcent=prop.table(df_pizza_tab)
+df_pizza_porcent <<- as.data.frame(df_pizza_porcent)
+df_pizza_porcent
+
+#Criando a coluna qualquer_nome com label % usando base 
+df_pizza_porcent$qualquer_nome=paste(df_pizza_porcent$Freq*100,"%")
+df_pizza_porcent
+
+#Criando a coluna frequencia com label % usando o dplyr
+df_pizza_porcent = df_pizza_porcent %>% mutate( frequencia=paste(df_pizza_porcent$Freq*100,"%"))
+
+#Criando a pizza
+pie(df_pizza_porcent$Freq,
+    labels=df_pizza_porcent$frequencia,
+     main="Gráfico de pizza - Frequência relativa classe social (%)")
+```
+
+### Criando a pizza interativa com o pacote plotly
+
+```{r}
+grafico_pizza_iterativo = plot_ly(df_pizza, 
+                            labels = ~Var1, 
+                            values = ~Freq, 
+                            type = 'pie') %>%
+                            layout(title = 'Frequência relativa da Classe Social (%) ')
+
+grafico_pizza_iterativo
+```
+
+### Passo a passo para fazer gráficos GGPLOT2
+
+- Elementos de um gráfico utilizando ggplot
+
+    - 1. Base de dados que será utilizada
+    - 2. Aesthetic mapping (A parte estética do gráfico, eixos, cores, tamanhos, textos) 
+    - 3. Geometria que será utilizada (Tipo de gráfico)
+    - 4. Escala (formato, unidade de medida)
+    - 5. Rótulos, títulos legendas, etc..
+
+### Gráfico de Colunas ou barras verticais
+
+```{r}
+grafico_coluna=ggplot(variaveis_categoricas_ordinais,aes(x=a_classe_social)) + 
+  geom_bar(position = "dodge") +
+  ggtitle("Número de pessoas por classe social")+
+  xlab("Classe social") +
+  ylab("Número de pessoas (Frequência simples)")
+
+ggplotly(grafico_coluna)
+```
+
+### Gráfico de Colunas ou barras verticais com frequência relativa
+
+```{r}
+grafico_coluna_porcent=ggplot(variaveis_categoricas_ordinais,aes(x=a_classe_social)) + 
+  geom_bar(aes(y = (..count..)/sum(..count..))) +
+  ggtitle("Número de pessoas por classe social") +
+  scale_y_continuous(labels=percent) +
+  xlab("Classe social") +
+  ylab("Proporção de pessoas % (Frequência Relativa)")
+
+ggplotly(grafico_coluna_porcent)
+```
+
+### Gráfico de Colunas ou barras verticais empilhadas com frequência relativa e grau de instrução
+
+```{r}
+grafico_coluna_empilhada=ggplot(variaveis_categoricas_ordinais,aes(x=a_classe_social,fill=a_grau_intrucao)) + 
+  geom_bar(position = 'fill',show.legend = FALSE) +
+  ggtitle("Número de pessoas por classe social")+
+  scale_y_continuous(labels=percent) +
+  xlab("Classe social") +
+  ylab("Proporção de pessoas % (Frequência Relativa)")
+
+
+ggplotly(grafico_coluna_empilhada)
+```
+
+### Gráfico de Colunas ou barras verticais com frequência relativa por grau de instrução
+
+```{r}
+grafico_coluna_porcent_por_grau_instrucao=ggplot(variaveis_categoricas_ordinais,aes(x=a_classe_social,fill=a_grau_intrucao)) + 
+  geom_bar(aes(y = (..count..)/sum(..count..)),show.legend = FALSE) +
+  ggtitle("Número de pessoas por classe social") +
+  scale_y_continuous(labels=percent) +
+  xlab("Classe social") +
+  ylab("Número de pessoas (Frequência simples)") +
+  facet_grid(~a_grau_intrucao)
+
+ggplotly(grafico_coluna_porcent_por_grau_instrucao)
+```
+
+### Consolidando as análises ggplot
+
+```{r}
+grid.arrange(grafico_coluna,
+             grafico_coluna_porcent, 
+             grafico_coluna_porcent_por_grau_instrucao,
+             grafico_coluna_empilhada, 
+             nrow=2,ncol=2)
+```
+
+### Consolidando as análises plotly
+
+```{r}
+plotly::subplot(ggplotly(grafico_coluna),
+                ggplotly(grafico_coluna_porcent), 
+                ggplotly(grafico_coluna_porcent_por_grau_instrucao),
+                ggplotly(grafico_coluna_empilhada),
+                nrows = 4)
+```
+
+## Gráficos Estatísticos para variáveis Quantitativas - R
+
+### Banco Iris
+
+```{r}
+dados <<- iris
+dados %>% kbl %>% kable_material_dark(full_width = F)
+```
+
+### Gráfico histograma do tamanho da Sépala das Plantas
+
+```{r}
+grafico_hist = ggplot(dados,aes(x=Sepal.Length)) + 
+  geom_histogram(color = "black",fill="lightblue",bins =30)+
+  ggtitle("Gráfico histograma do tamanho da Sépala das Plantas")+
+  xlab("Tamanho das Sépalas") +
+  ylab("Frequência simples") +
+  theme()
+
+grafico_hist
+ggplotly(grafico_hist)
+
+```
+
+### Gráfico de Box-plot do tamanho da Sépala vs o tamanho das Pétalas das Plantas
+
+```{r}
+grafico_boxplot = ggplot(dados, aes(x=Sepal.Length, y=Petal.Length,fill=Species)) + 
+  geom_boxplot()+
+  ggtitle("Gráfico de Box-plot do tamanho da Sépala vs o tamanho das Pétalas das Plantas")+
+  xlab("Tamanho das Sépalas") +
+  ylab("Tamanho das Pétalas")
+grafico_boxplot
+```
+
+### Gráfico de Dispersão do tamanho da Sépala vs o tamanho das Pétalas das Plantas
+
+```{r}
+grafico_dispersao_cor = ggplot(dados, aes(x=Sepal.Length, y=Petal.Length,col=Species)) + 
+                       geom_point(size=4)+
+                       ggtitle("Gráfico de Dispersão do tamanho da Sépala vs o tamanho das Pétalas das Plantas")+
+                       xlab("Tamanho das Sépalas") +
+                       ylab("Tamanho das Pétalas")
+grafico_dispersao_cor
+ggplotly(grafico_dispersao_cor)
+```
+
+### Gráfico de Dispersão por Spécie com pontos proporcionais ao tamanho das sépalas
+
+```{r}
+grafico_dispersao_tamanho = ggplot(dados, aes(x=Sepal.Length, y=Petal.Length,col=Species)) + 
+  geom_point(aes(size=Sepal.Length))+
+  ggtitle("Gráfico de Dispersão do tamanho da Sépala vs o tamanho das Pétalas das Plantas")+
+  xlab("Tamanho das Sépalas") +
+  ylab("Tamanho das Pétalas")
+
+grafico_dispersao_tamanho
+```
+
+### Gráfico de Dispersão - facetas por espécie
+
+```{r}
+grafico_dispersao_especie = ggplot(dados, aes(x=Sepal.Length, y=Petal.Length,col=Species)) + 
+                       geom_point(size=4)+
+                       ggtitle("Gráfico de Dispersão do tamanho da Sépala vs o tamanho das Pétalas das Plantas")+
+                       xlab("Tamanho das Sépalas") +
+                       ylab("Tamanho das Pétalas") +
+                       facet_wrap(~Species)
+grafico_dispersao_especie
+ggplotly(grafico_dispersao_especie)
+```
+
+### Gráfico de linhas do desemprego nos Estados Unidos de 1967 a 2015 - Economics
+
+```{r}
+dados2 <<- economics
+grafico_linhas=ggplot(dados2, aes(x=date, y=unemploy)) + 
+                      geom_line(col="red") + 
+                      xlab("Ano") + 
+                      ylab("Desemprego (em milhares)") + 
+                      ggtitle("Desemprego nos Estados Unidos de 1967 a 2015 - Economics")
+grafico_linhas               
+ggplotly(grafico_linhas)
+```
+
+### Consolidando as análises ggplot2
+
+```{r}
+grid.arrange(
+             grafico_hist,
+             grafico_boxplot,
+             grafico_dispersao_cor,
+             grafico_dispersao_tamanho,
+             grafico_dispersao_especie,
+             grafico_linhas,
+             nrow=3,ncol=2)
+```
+
+### Gráfico de linhas - colocando constantes nas linhas horizontais
+
+```{r}
+grafico_linhas=ggplot(economics, aes(x=date, y=unemploy)) + 
+  geom_line(col="red") + 
+  geom_hline(yintercept = c(6000,10000))+
+  xlab("Ano") + 
+  ylab("Desemprego (em milhares)") + 
+  ggtitle("Desemprego nos Estados Unidos de 1967 a 2015 - Economics")
+ 
+grafico_linhas               
+ggplotly(grafico_linhas)
+```
+
+### Criando estados fictícios
+
+```{r}
+dados2 = dados2 %>% mutate( estados=case_when(unemploy > mean(unemploy) ~ "estado_acima_da_media",
+                                              unemploy <= mean(unemploy) ~ "estado_abaixo_ou_igual_a_media")
+)
+```
+
+### Quantos acima e quantos abaixo da média?
+
+```{r}
+table(dados2$estados) %>%  kbl %>% kable_material_dark(full_width = F)
+```
+
+### Criando quartis
+
+```{r}
+q1=quantile(dados2$unemploy,0.25)
+q3=quantile(dados2$unemploy,0.75)
+cbind(q1,q3)
+```
+
+### Gráfico de linhas - colocando os quartis nas linhas horizontais
+
+```{r}
+grafico_linhas=ggplot(dados2, aes(x=date, y=unemploy)) + 
+  geom_line(col="red") + 
+  geom_hline(yintercept = c(q1[[1]],q3[[1]]))+
+  #geom_vline(xintercept = median(dados2$date))+
+  xlab("Ano") + 
+  ylab("Desemprego (em milhares)") + 
+  ggtitle("Desemprego nos Estados Unidos de 1967 a 2015 - Economics") +
+  facet_grid(~estados)
+
+grafico_linhas               
+ggplotly(grafico_linhas)
+```
+
+### Criando limites inferiores e superiores (3 Sigma)
+
+```{r}
+l1=mean(dados2$unemploy)-3*sd(dados2$unemploy)
+
+l2=mean(dados2$unemploy)+3*sd(dados2$unemploy)
+```
+
+### Gráfico de linhas - colocando os limites com médias e desvios nas linhas horizontais
+
+```{r}
+grafico_linhas=ggplot(dados2, aes(x=date, y=unemploy)) + 
+  geom_line(col="red") + 
+  geom_hline(yintercept = c(l1,l2))+
+  #geom_vline(xintercept = median(dados2$date))+
+  xlab("Ano") + 
+  ylab("Desemprego (em milhares)") + 
+  ggtitle("Desemprego nos Estados Unidos de 1967 a 2015 - Economics") +
+  facet_grid(~estados)
+
+grafico_linhas               
+ggplotly(grafico_linhas)
+```
+
+### Gráfico de histograma do desemprego nos Estados Unidos de 1967 a 2015 - Economics
+
+```{r}
+grafico_hist = ggplot(dados2,aes(x=unemploy)) + 
+  geom_histogram(color = "black",fill="lightblue",bins=30)+
+  ggtitle("Gráfico histograma do desemprego nos Estados Unidos de 1967 a 2015 - Economics")+
+  xlab("Quantidade de") +
+  ylab("Frequência simples") +
+  theme()
+
+grafico_hist
+ggplotly(grafico_hist)
+```
+
+### Verificando a normalidade pelo teste de Shapiro wilk
+
+```{r}
+shapiro.test(dados2$unemploy)
+```
+
+### Criando categorias em classes
+
+```{r}
+minimo=min(dados2$unemploy)
+
+q2=quantile(dados2$unemploy,0.5)
+
+q3=quantile(dados2$unemploy,0.75)
+
+maximo=max(dados2$unemploy)
+
+dados2$unemploy_classes= 
+  cut(dados2$unemploy, breaks = c(minimo,q2,q3,maximo),
+      labels = c("min -|Q2", "Q2-|Q3", "Q3-|max"),
+      include.lowest = F)
+```
+
+### Contabilizando as frequências por classe na Pizza
+
+```{r}
+df_pizza_tab=table(dados2$unemploy_classes)
+df_pizza <<- data.frame(df_pizza_tab)
+
+grafico_pizza_iterativo = plot_ly(df_pizza, 
+                            labels = ~Var1, 
+                            values = ~Freq, 
+                            type = 'pie') %>%
+                            layout(title = 'Frequência relativa da Classe Social (%) ')
+
+grafico_pizza_iterativo
+```
+
+## Instalando e carregando bibliotecas adicionais
+
+```{r}
+vetor_pacotes=c(
+                "treemap",     #habilita gráficos treemap e mapas de calor
+                "RColorBrewer", #habilita trabalhar com cores mais profissionais,
+                "wordcloud", #habilita nuvens de palavras
+                "esquisse" , #transforma o R em um tableau para gráficos
+                "rgl"      , #habilita grafos 3d
+                "igraph"     #pacote mais geral para grafos no R
+                )
+#install.packages(vetor_pacotes)
+
+lapply(vetor_pacotes, 
+       require, 
+       character.only = TRUE)
+```
+  
+### Banco mtcars
+
+```{r}
+dados <<- mtcars
+dados %>% kbl %>% kable_material_dark(full_width = F)
+```
+
+### Criando uma nova coluna com o nome das linhas
+
+```{r}
+#Vendo o nome das linhas
+rownames(dados)
+
+dados$coluna_nome_carros=rownames(dados)
+dados %>% kbl %>% kable_material_dark(full_width = F)
+```
+
+### Criando o gráfico treemap do consumo de Gasolina em Galão por milhas
+
+```{r}
+treemap(dados, index = c('coluna_nome_carros'), vSize = "mpg", title = "Consumo de Gasolina em galão por milhas")
+```
+
+### Criando o Mapa de calor com MPG, DISP E HP
+
+```{r}
+#Analisando a variabilidade das variáveis (tonalidade das cores)
+cv_disp=sd(dados$disp)/mean(dados$disp)
+cv_hp=sd(dados$hp)/mean(dados$hp)
+cv_mpg=sd(dados$mpg)/mean(dados$mpg)
+cbind(cv_disp,cv_hp,cv_mpg)
+
+dados2 <<-  as.matrix(dados[,c("mpg","disp","hp")])
+heatmap(dados2)
+```
+
+### Gerando wordcloud
+
+```{r}
+Palavras = c("Estatística", "Machine Learning", "Redes Neurais", 
+"Deep Learning","Random Forest", "SVM","R","Python")
+Freq = c(100,50,20,10,20,7,150,150)
+
+dados_palavras = data.frame(Palavras,Freq)
+
+#Núvem de palavras
+wordcloud(dados_palavras$Palavras,freq = dados_palavras$Freq)
+#Adicionando cores e ordem aleatória (random.order=T)
+wordcloud(dados_palavras$Palavras,freq = dados_palavras$Freq,random.order=T,colors=brewer.pal(n = 7, name = "YlGn"))
+```
+
+### Segunda forma
+
+```{r}
+# criando o novo vetor de palavras e frequências de forma automática
+
+#Criando o vetor de repetições de palavras
+Palavras2 = c(rep("Estatística",100), rep("Machine Learning",50), rep("Redes Neurais",20), 
+             rep("Deep Learning",10),rep("Random Forest",20), rep("SVM",7),rep("R",150),rep("Python",150)
+)
+
+#Criando as frequências absolutas simples
+tabela=table(Palavras2)
+dados_novo=data.frame(tabela)
+
+#Criando a wordcloud
+wordcloud(dados_novo$Palavras2,freq = dados_novo$Freq,random.order=T,colors=brewer.pal(n = 7, name = "YlGn"))
+```
+
+[APP cores incrível](https://colorbrewer2.org/#type=sequential&scheme=YlGnBu&n=3)
+
+### Criando Grafos no R
+
+```{r}
+no=c("A","B","C","D","E","F")
+ligacoes=data.frame(origem=c(rep("A",2),rep("B",2),"C","D","E","F"),destino=c("B","D","C","E","D","E","F","B"))
+
+rede_teste <- graph_from_data_frame(d=ligacoes, vertices=no, directed=F) 
+rede_teste
+
+plot(rede_teste, vertex.label=no,vertex.size=50, layout=layout_as_star(rede_teste),main="Grafo com igraph")
+```
+
+### Grafos interativos 2d 
+
+```{r}
+library(rgl)
+#2d interativo
+tkplot(rede_teste)
+```
+
+### Grafos interativos 3d 
+
+```{r}
+#3d interativo
+rglplot(rede_teste,vertex.label=unique(ligacoes$origem),vertex.size=5, layout=layout_in_circle(rede_teste))
+```
+
+### Gráficos point and click (Drag and drop)
+
+```{r}
+#iris
+#esquisser(viewer = "browser")
+```
+
+
+
+

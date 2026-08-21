@@ -1,0 +1,14 @@
+# R
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+*.Rproj
+*_cache/
+*_files/
+
+# Editores / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
