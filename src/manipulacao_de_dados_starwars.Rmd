@@ -121,7 +121,7 @@ dados_tatoine = dados %>% filter(homeworld=="Tatooine")
 dados_tatoine
 ```
 
-## Filtrando linhas do df/tible do planeta tatooine e olhos azuis 
+## Filtrando linhas do df/tible do planeta Tatooine e cabelo preto 
 
 ```{r}
 dados_tatoine_black = dados %>% filter(homeworld=="Tatooine" & hair_color=="black")
@@ -291,7 +291,7 @@ dados_sexo_preenchidos_moda %>% head(10)
 dados_select = dados %>% select(name,height,mass,hair_color,skin_color,eye_color,sex,gender,homeworld, species) %>% na.omit() 
 ```
 
-## Excluimos 37 linhas com NA´S e ficamos com 50
+## Excluimos as linhas com NA´S (no dplyr 1.1.4, saem 39 e ficam 48)
 
 ```{r}
 dados_select_sem_na = dados %>% select(name,height,mass,hair_color,skin_color,eye_color,sex,gender,homeworld, species) %>% na.omit() 
@@ -309,7 +309,7 @@ Reparem que a coluna hair_color não obedece o 2).
 ## Utilizando separate para transformar em tidy
 
 ```{r}
-dados_select_sem_na_sep = dados_select_sem_na %>% separate(hair_color,c("hair_color1","hair_color2",sep=","))
+dados_select_sem_na_sep = dados_select_sem_na %>% separate(hair_color,c("hair_color1","hair_color2"),sep=", ",fill="right")
 ```
 
 ## Confirmando hair_color1
@@ -339,7 +339,7 @@ dados_select_sem_na_sep_gather = dados_select_sem_na_sep %>% gather(nomevar_cabe
 ## Criando ID´S únicos para os nomes
 
 ```{r}
-dados_select_sem_na_sep = dados_select_sem_na_sep %>% mutate(id_nome = 1:50)
+dados_select_sem_na_sep = dados_select_sem_na_sep %>% mutate(id_nome = row_number())
 ```
 
 ## Criando uma tabela com nome, sexo e ID
@@ -938,7 +938,7 @@ maximo=max(dados2$unemploy)
 dados2$unemploy_classes= 
   cut(dados2$unemploy, breaks = c(minimo,q2,q3,maximo),
       labels = c("min -|Q2", "Q2-|Q3", "Q3-|max"),
-      include.lowest = F)
+      include.lowest = T)
 ```
 
 ### Contabilizando as frequências por classe na Pizza
@@ -951,7 +951,7 @@ grafico_pizza_iterativo = plot_ly(df_pizza,
                             labels = ~Var1, 
                             values = ~Freq, 
                             type = 'pie') %>%
-                            layout(title = 'Frequência relativa da Classe Social (%) ')
+                            layout(title = 'Frequência relativa das classes de desemprego (%) ')
 
 grafico_pizza_iterativo
 ```

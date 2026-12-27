@@ -43,7 +43,8 @@ A partir da **raiz do projeto**:
 
 ```r
 source("packages.R")
-rmarkdown::render("src/manipulacao_de_dados_starwars.Rmd")
+rmarkdown::render("src/manipulacao_de_dados_starwars.Rmd",
+                  output_file = "manipulacao-de-dados-starwars.html", output_dir = "outputs")
 ```
 
 ## Resultado esperado

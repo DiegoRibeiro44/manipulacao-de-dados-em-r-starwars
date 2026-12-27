@@ -3,7 +3,16 @@ packages <- c(
   "rmarkdown",
   "tidyverse",
   "rmdformats",
-  "DescTools"
+  "DescTools",
+  "scales",
+  "plotly",
+  "gridExtra",
+  "kableExtra",
+  "treemap",
+  "RColorBrewer",
+  "wordcloud",
+  "igraph",
+  "rgl"
 )
 
 missing <- packages[!packages %in% installed.packages()[, "Package"]]
